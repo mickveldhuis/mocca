@@ -6,10 +6,13 @@ from mocca.obstruction import (
     aperture_obstruction_condition,
     batch_aperture_obstruction_condition,
     batch_calculate_obstruction,
+    batch_check_obstruction,
     batch_correct_for_dome_rotation,
     calculate_obstruction,
+    check_obstruction,
     correct_for_dome_rotation,
 )
+from mocca.types import DomeInfo
 
 TEST_RATE = 4
 
@@ -47,15 +50,37 @@ def test_batch_obstruction_calculation(telescope_info, dome_info):
 
     batch_result = batch_calculate_obstruction(ha, dec, azimuths, aperture, dome_info)
 
-    assert len(batch_result.ratios) == 2
+    assert batch_result.ratios.shape == (1, 1, len(azimuths))
 
     for index, az in enumerate(azimuths):
         # The default (non-batch) implementation is used as reference
         expected_blockage, _ = calculate_obstruction(ha, dec, az, aperture, dome_info)
 
-        blockage = batch_result.ratios[index]
+        blockage = batch_result.ratios[0, 0, index]
 
         assert np.isclose(blockage, expected_blockage, rtol=1e-3)
+
+
+@pytest.mark.parametrize(
+    "setting,y,blocked",
+    [
+        ("", -0.5, False),
+        ("", -1.5, True),
+        ("slit_overshoot = 0", -0.5, True),
+        ("slit_overshoot = 30", -1.5, False),
+    ],
+)
+def test_slit_overshoot(tmp_path, setting, y, blocked):
+    """Vertical rays keep their y coordinate when the dome is at 180 degrees."""
+    config = tmp_path / "mocca.toml"
+    config.write_text(f"[dome]\ndiameter = 8\nextent = 2\nslit_width = 2\n{setting}\n")
+    dome = DomeInfo.from_file(config)
+    origin = np.array([0.0, y, 1.0])
+    direction = np.array([0.0, 0.0, 1.0])
+
+    assert check_obstruction(origin, direction, 180.0, dome) == blocked
+    masks = batch_check_obstruction(origin[None, :], direction, np.array([180.0]), dome)
+    assert masks[0, 0] == blocked
 
 
 def test_batch_rotation():

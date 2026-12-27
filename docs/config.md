@@ -8,7 +8,7 @@ The confguration file, contains a number of sections:
 - `[telescope]`: describes the size of the main aperture and the secondary mirror.
 - `[guider]`: describes the aperture size of the guider and the secondary mirror, along with the offset with respect to the main aperture.
 - `[finder]`: describes the diameter of the finder scope, along with the offset with respect to the guider.
-- `[dome]`: a hemispherical dome can be described by its diameter, the width of the opening (slit), and the height of the cylindrical walls of the observatory (dubbed the extent).
+- `[dome]`: describes the dome diameter, slit width and cylindrical wall height (extent) in meters. The optional `slit_overshoot` sets how many degrees the slit extends past zenith. It defaults to 15 degrees. Set it to 0 for a slit that ends at zenith.
 - `[observatory]`: contains the location of the observatory on the surface of the Earth, used to calculate the orientation of the equatorial mount.
 
 The default `mocca.toml`, based on the properties of the Blaauw Observatory, has the following structure:
@@ -41,6 +41,7 @@ angle = 45
 [dome]
 ; Measured properties of the dome
 slit_width = 1.84
+slit_overshoot = 15
 extent = 1.66
 diameter = 6.25
 
