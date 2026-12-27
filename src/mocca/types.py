@@ -86,6 +86,7 @@ class DomeInfo:
     radius: float  # dome radius in meters
     extent: float  # extent of the cylindrical dome wall in meters
     slit_width: float  # slit width in meters
+    slit_overshoot: float = 15.0  # angle past zenith in degrees
 
     @classmethod
     def from_file(cls, path: Path) -> Self:
@@ -95,8 +96,9 @@ class DomeInfo:
             radius = config["dome"].get("diameter") / 2  # radius
             extent = config["dome"].get("extent")  # extent of cylindrical dome wall
             slit_width = config["dome"].get("slit_width")  # Slit width
+            slit_overshoot = config["dome"].get("slit_overshoot", cls.slit_overshoot)
 
-            return cls(radius, extent, slit_width)
+            return cls(radius, extent, slit_width, slit_overshoot)
 
 
 # Named tuple to immutably store the result of the obstruction calculation.

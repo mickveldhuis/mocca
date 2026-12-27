@@ -25,6 +25,7 @@ angle = 45
 [dome]
 # Properties of the hemispherical dome.
 slit_width = 1.84
+slit_overshoot = 15  # degrees past zenith
 extent = 1.66
 diameter = 6.25
 

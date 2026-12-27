@@ -38,7 +38,11 @@ def validate_ray_direction(direction: np.ndarray) -> None:
 
 
 def aperture_obstruction_condition(
-    x: np.ndarray, y: np.ndarray, dome_radius: float, dome_slit_width: float
+    x: np.ndarray,
+    y: np.ndarray,
+    dome_radius: float,
+    dome_slit_width: float,
+    dome_slit_overshoot: float = DomeInfo.slit_overshoot,
 ) -> bool:
     """
     Return whether the ray is blocked by the dome's opening slit.
@@ -47,24 +51,24 @@ def aperture_obstruction_condition(
     :param y: y position of the ray intersection inside the dome frame
     :param dome_radius: radius of the dome in meters
     :param dome_slit_width: width of the dome's opening in meters
+    :param dome_slit_overshoot: angle of the slit past zenith in degrees
     :returns: whether the ray is blocked by the dome or not
     """
     half_width = dome_slit_width / 2
     x_condition = x < -half_width or x > half_width
 
-    # The dome's slit extends past zenith, to correct for
-    # this discrepancy, we add a fudge factor (15 degrees)
-    # inferred by the dome of the Blaauw observatory.
-    slit_overshoot = dome_radius * np.sin(
-        np.radians(15)
-    )  # TODO: move this fudge factor to DomeInfo.
+    slit_overshoot = dome_radius * np.sin(np.radians(dome_slit_overshoot))
     y_condition = y < -slit_overshoot or y > dome_radius
 
     return x_condition or y_condition
 
 
 def batch_aperture_obstruction_condition(
-    x: np.ndarray, y: np.ndarray, dome_radius: float, dome_slit_width: float
+    x: np.ndarray,
+    y: np.ndarray,
+    dome_radius: float,
+    dome_slit_width: float,
+    dome_slit_overshoot: float = DomeInfo.slit_overshoot,
 ) -> bool:
     """
     Return whether the ray is blocked by the dome's opening slit.
@@ -73,17 +77,13 @@ def batch_aperture_obstruction_condition(
     :param y: y positions of the ray intersections inside the dome frame (N,)
     :param dome_radius: radius of the dome in meters
     :param dome_slit_width: width of the dome's opening in meters
+    :param dome_slit_overshoot: angle of the slit past zenith in degrees
     :returns: whether the rays are blocked by the dome or not
     """
     half_width = dome_slit_width / 2
     x_condition = (x < -half_width) | (x > half_width)
 
-    # The dome's slit extends past zenith, to correct for
-    # this discrepancy, we add a fudge factor (15 degrees)
-    # inferred by the dome of the Blaauw observatory.
-    slit_overshoot = dome_radius * np.sin(
-        np.radians(15)
-    )  # TODO: move this fudge factor to DomeInfo.
+    slit_overshoot = dome_radius * np.sin(np.radians(dome_slit_overshoot))
     y_condition = (y < -slit_overshoot) | (y > dome_radius)
 
     return x_condition | y_condition
@@ -172,7 +172,9 @@ def check_obstruction(
     position = correct_for_dome_rotation(intersection, azimuth)
     x, y, _ = position.T
 
-    return aperture_obstruction_condition(x, y, dome.radius, dome.slit_width)
+    return aperture_obstruction_condition(
+        x, y, dome.radius, dome.slit_width, dome.slit_overshoot
+    )
 
 
 def batch_check_obstruction(
@@ -206,7 +208,11 @@ def batch_check_obstruction(
     x_intersection = x[:, valid_rays]
     y_intersection = y[:, valid_rays]
     masks[:, valid_rays] = batch_aperture_obstruction_condition(
-        x_intersection, y_intersection, dome.radius, dome.slit_width
+        x_intersection,
+        y_intersection,
+        dome.radius,
+        dome.slit_width,
+        dome.slit_overshoot,
     )
 
     return masks
