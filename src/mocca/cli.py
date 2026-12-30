@@ -197,4 +197,13 @@ def parse_cli_arguments():
         help="path to the output HDF5 file with the obstruction grid",
     )
 
+    commands = parser.add_subparsers(dest="command")
+    init = commands.add_parser("init", help="create a configuration file and exit")
+    init.add_argument(
+        "--config",
+        metavar="PATH",
+        default=argparse.SUPPRESS,
+        help="where to write the default geometry (default: ./mocca.toml)",
+    )
+
     return parser.parse_args()

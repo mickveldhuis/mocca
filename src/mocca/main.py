@@ -17,19 +17,20 @@ logger = logging.getLogger("MOCCA")
 MOCCA_CONFIG = "mocca.toml"
 
 
-def create_configuration_file() -> Path:
-    """Create a MOCCA configuration file in the current working directory."""
-    user_config = Path.cwd() / MOCCA_CONFIG
-
-    if not user_config.exists():
-        logger.warning(
-            "%s not found in the current working directory; creating one at: %s",
-            MOCCA_CONFIG,
-            user_config,
-        )
-
-        default_config = Path(__file__).parent / MOCCA_CONFIG
-        default_config.copy(user_config)
+def create_configuration_file(config_filename: str | None = None) -> Path:
+    """Create a configuration from the bundled geometry without overwriting edits."""
+    user_config = Path(config_filename or MOCCA_CONFIG).absolute()
+    user_config.parent.mkdir(parents=True, exist_ok=True)
+    default_config = Path(__file__).parent / MOCCA_CONFIG
+    try:
+        with user_config.open("xb") as output:
+            output.write(default_config.read_bytes())
+    except FileExistsError:
+        if not user_config.is_file():
+            raise
+        logger.info("Keeping existing configuration at %s", user_config)
+    else:
+        logger.info("Created configuration at %s", user_config)
 
     return user_config
 
@@ -139,6 +140,10 @@ def main():
 
     version = importlib.metadata.version("mocca")
     logger.info("running MOCCA version %s", version)
+
+    if args.command == "init":
+        create_configuration_file(args.config)
+        return
 
     if args.init_config:
         create_configuration_file()
